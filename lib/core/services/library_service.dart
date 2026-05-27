@@ -9,10 +9,16 @@ class LibraryService {
     final prefs = await SharedPreferences.getInstance();
     final jsonString = prefs.getString(_key);
     if (jsonString == null) return [];
-    final list = jsonDecode(jsonString) as List<dynamic>;
-    return list
-        .map((e) => Book.fromJson(e as Map<String, dynamic>))
-        .toList();
+    try {
+      final list = jsonDecode(jsonString) as List<dynamic>;
+      return list
+          .map((e) => Book.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      // Corrupt or unreadable data — clear it and start fresh
+      await prefs.remove(_key);
+      return [];
+    }
   }
 
   static Future<void> saveBooks(List<Book> books) async {
