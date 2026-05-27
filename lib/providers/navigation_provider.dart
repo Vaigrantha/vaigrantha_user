@@ -1,21 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'theme_provider.dart';
 
 class NavigationProvider extends ChangeNotifier {
-  List<String> _selectedTabs = ['Library', 'Recent', 'Favorites'];
-  List<String> get selectedTabs => _selectedTabs;
+  List<String> _selectedTabs = ['Library', 'Recent', 'Favourites', 'Bookmarks', 'Folder', 'Preferences'];
+  int _selectedIndex = 0;
 
-  late ThemeProvider themeProvider;
+  List<String> get selectedTabs => List.unmodifiable(_selectedTabs);
+  int get selectedIndex => _selectedIndex;
 
   NavigationProvider() {
     _loadSelectedTabs();
-    themeProvider = ThemeProvider(); // include theme provider inside navigation
+  }
+
+  void setIndex(int index) {
+    _selectedIndex = index.clamp(0, _selectedTabs.length - 1);
+    notifyListeners();
   }
 
   Future<void> _loadSelectedTabs() async {
     final prefs = await SharedPreferences.getInstance();
-    _selectedTabs = prefs.getStringList('selectedTabs') ?? _selectedTabs;
+    final saved = prefs.getStringList('selectedTabs');
+    if (saved != null && saved.isNotEmpty) {
+      _selectedTabs = saved;
+    }
     notifyListeners();
   }
 
@@ -26,16 +33,19 @@ class NavigationProvider extends ChangeNotifier {
 
   void updateTabs(List<String> newTabs) {
     _selectedTabs = newTabs;
+    _selectedIndex = 0;
     _saveSelectedTabs();
     notifyListeners();
   }
 
   void toggleTab(String tab) {
     if (_selectedTabs.contains(tab)) {
-      _selectedTabs.remove(tab);
+      if (_selectedTabs.length <= 2) return; // keep at least 2 tabs
+      _selectedTabs = List.from(_selectedTabs)..remove(tab);
     } else {
-      _selectedTabs.add(tab);
+      _selectedTabs = [..._selectedTabs, tab];
     }
+    _selectedIndex = _selectedIndex.clamp(0, _selectedTabs.length - 1);
     _saveSelectedTabs();
     notifyListeners();
   }
