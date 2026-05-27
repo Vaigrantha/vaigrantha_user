@@ -4,6 +4,8 @@ enum BookFormat { epub, pdf, cbz, cbr, fb2, mobi }
 
 @immutable
 class Book {
+  static const Object _sentinel = Object();
+
   final String id;
   final String path;
   final String title;
@@ -32,11 +34,11 @@ class Book {
     String? id,
     String? path,
     String? title,
-    String? author,
-    String? coverPath,
+    Object? author = _sentinel,
+    Object? coverPath = _sentinel,
     BookFormat? format,
     double? readingProgress,
-    DateTime? lastOpened,
+    Object? lastOpened = _sentinel,
     bool? isFavourite,
     List<String>? tags,
   }) {
@@ -44,13 +46,13 @@ class Book {
       id: id ?? this.id,
       path: path ?? this.path,
       title: title ?? this.title,
-      author: author ?? this.author,
-      coverPath: coverPath ?? this.coverPath,
+      author: identical(author, _sentinel) ? this.author : author as String?,
+      coverPath: identical(coverPath, _sentinel) ? this.coverPath : coverPath as String?,
       format: format ?? this.format,
       readingProgress: readingProgress ?? this.readingProgress,
-      lastOpened: lastOpened ?? this.lastOpened,
+      lastOpened: identical(lastOpened, _sentinel) ? this.lastOpened : lastOpened as DateTime?,
       isFavourite: isFavourite ?? this.isFavourite,
-      tags: tags ?? this.tags,
+      tags: tags != null ? List<String>.unmodifiable(tags) : this.tags,
     );
   }
 
@@ -82,6 +84,6 @@ class Book {
         ? DateTime.parse(json['lastOpened'] as String)
         : null,
     isFavourite: json['isFavourite'] as bool? ?? false,
-    tags: List<String>.from(json['tags'] as List? ?? []),
+    tags: List<String>.unmodifiable(json['tags'] as List? ?? []),
   );
 }

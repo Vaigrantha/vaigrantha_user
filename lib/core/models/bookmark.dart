@@ -1,8 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 enum ReaderTheme { light, dark, sepia, custom }
 
+@immutable
 class ReaderPreferences {
+  static const Object _sentinel = Object();
   final double fontSize;
   final String fontFamily;
   final double lineSpacing;
@@ -26,8 +29,8 @@ class ReaderPreferences {
     String? fontFamily,
     double? lineSpacing,
     ReaderTheme? theme,
-    Color? customBackground,
-    Color? customForeground,
+    Object? customBackground = _sentinel,
+    Object? customForeground = _sentinel,
     bool? keepScreenOn,
   }) {
     return ReaderPreferences(
@@ -35,8 +38,8 @@ class ReaderPreferences {
       fontFamily: fontFamily ?? this.fontFamily,
       lineSpacing: lineSpacing ?? this.lineSpacing,
       theme: theme ?? this.theme,
-      customBackground: customBackground ?? this.customBackground,
-      customForeground: customForeground ?? this.customForeground,
+      customBackground: identical(customBackground, _sentinel) ? this.customBackground : customBackground as Color?,
+      customForeground: identical(customForeground, _sentinel) ? this.customForeground : customForeground as Color?,
       keepScreenOn: keepScreenOn ?? this.keepScreenOn,
     );
   }
@@ -46,8 +49,8 @@ class ReaderPreferences {
     'fontFamily': fontFamily,
     'lineSpacing': lineSpacing,
     'theme': theme.name,
-    'customBackground': customBackground?.value,
-    'customForeground': customForeground?.value,
+    'customBackground': customBackground?.toARGB32(),
+    'customForeground': customForeground?.toARGB32(),
     'keepScreenOn': keepScreenOn,
   };
 
