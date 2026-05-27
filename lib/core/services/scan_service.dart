@@ -16,17 +16,23 @@ class ScanResult {
 }
 
 class ScanService {
+  static bool _isScanning = false;
+
   static Future<void> scanFolders({
     required List<String> folders,
     required void Function(List<Book> found) onBatchFound,
     required void Function() onComplete,
   }) async {
+    if (_isScanning) return;
+    _isScanning = true;
+
     final receivePort = ReceivePort();
     await Isolate.spawn(_scanIsolate, ScanMessage(folders, receivePort.sendPort));
 
     receivePort.listen((message) {
       if (message is ScanResult) {
         if (message.isDone) {
+          _isScanning = false;
           receivePort.close();
           onComplete();
         } else {
@@ -38,34 +44,36 @@ class ScanService {
 
   static void _scanIsolate(ScanMessage message) async {
     final batch = <Book>[];
+    try {
+      for (final folder in message.folders) {
+        final dir = Directory(folder);
+        if (!dir.existsSync()) continue;
 
-    for (final folder in message.folders) {
-      final dir = Directory(folder);
-      if (!dir.existsSync()) continue;
+        await for (final entity in dir.list(recursive: true, followLinks: false)) {
+          if (entity is! File) continue;
+          final path = entity.path;
+          if (!FileUtils.isSupportedFile(path)) continue;
 
-      await for (final entity in dir.list(recursive: true, followLinks: false)) {
-        if (entity is! File) continue;
-        final path = entity.path;
-        if (!FileUtils.isSupportedFile(path)) continue;
+          final book = Book(
+            id: FileUtils.bookId(path),
+            path: path,
+            title: FileUtils.titleFromPath(path),
+            format: FileUtils.formatFromPath(path),
+          );
+          batch.add(book);
 
-        final book = Book(
-          id: FileUtils.bookId(path),
-          path: path,
-          title: FileUtils.titleFromPath(path),
-          format: FileUtils.formatFromPath(path),
-        );
-        batch.add(book);
-
-        if (batch.length >= 20) {
-          message.sendPort.send(ScanResult(List.from(batch)));
-          batch.clear();
+          if (batch.length >= 20) {
+            message.sendPort.send(ScanResult(List.from(batch)));
+            batch.clear();
+          }
         }
       }
-    }
 
-    if (batch.isNotEmpty) {
-      message.sendPort.send(ScanResult(List.from(batch)));
+      if (batch.isNotEmpty) {
+        message.sendPort.send(ScanResult(List.from(batch)));
+      }
+    } finally {
+      message.sendPort.send(const ScanResult([], isDone: true));
     }
-    message.sendPort.send(const ScanResult([], isDone: true));
   }
 }
