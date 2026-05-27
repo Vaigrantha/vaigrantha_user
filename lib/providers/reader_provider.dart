@@ -62,8 +62,12 @@ class ReaderProvider extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     final json = prefs.getString('reader_prefs');
     if (json != null) {
-      _prefs = ReaderPreferences.fromJson(
-          jsonDecode(json) as Map<String, dynamic>);
+      try {
+        _prefs = ReaderPreferences.fromJson(
+            jsonDecode(json) as Map<String, dynamic>);
+      } catch (_) {
+        await prefs.remove('reader_prefs');
+      }
     }
     notifyListeners();
   }
@@ -77,9 +81,14 @@ class ReaderProvider extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     final json = prefs.getString('bookmarks');
     if (json != null) {
-      final list = jsonDecode(json) as List<dynamic>;
-      _bookmarks =
-          list.map((e) => Bookmark.fromJson(e as Map<String, dynamic>)).toList();
+      try {
+        final list = jsonDecode(json) as List<dynamic>;
+        _bookmarks = list
+            .map((e) => Bookmark.fromJson(e as Map<String, dynamic>))
+            .toList();
+      } catch (_) {
+        await prefs.remove('bookmarks');
+      }
     }
     notifyListeners();
   }
